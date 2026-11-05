@@ -1,0 +1,14 @@
+paths:
+  dropbox_folder : "/Users/alexandra/Library/CloudStorage/Dropbox/ARO Engineering Consciousness/Data/110326_LiveSegmTesting/Test1"
+  output_folder : "/Users/alexandra/Library/CloudStorage/Dropbox/ARO Engineering Consciousness/Data/110326_LiveSegmTesting"
+
+colors: 
+  base_yellow: "#A68B00"
+exp_params: 
+  centroid_x: 0.5
+  centroid_y: 0.3
+imaging_freq: 5 #seconds
+targets: 
+  ph: 4
+  area: 1 #mm
+  time: 600 # seconds

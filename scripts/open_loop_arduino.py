@@ -34,7 +34,7 @@ if __name__ == '__main__':
   #* read in paths 
 
   base = '/Users/alexandra/Library/CloudStorage/Dropbox/ARO Engineering Consciousness/Data/Device Dynamics/Camera Videos/111826/2 min/'
-  dropbox_folder = '/Users/alexandra/Library/CloudStorage/Dropbox/ARO Engineering Consciousness/Data/Device Dynamics/Camera Videos/111826/2 min/2_min_ON/'
+  camera_folder = '/Users/alexandra/Library/CloudStorage/Dropbox/ARO Engineering Consciousness/Data/Device Dynamics/Camera Videos/111826/2 min/2_min_ON/'
   centroid_x, centroid_y = .52, .52
 
   
@@ -45,7 +45,7 @@ if __name__ == '__main__':
   imaging_freq = 10
   ph_change_targets:list = [-1]
   target_radius = 1
-  voltage_on = 1
+  voltage_on = 2
   max_pulse = 7
      
 
@@ -60,6 +60,7 @@ if __name__ == '__main__':
   processed_video_path = output_folder / 'processed_ph_movie.mp4'
   voltage_data_path = output_folder / 'voltage_data.csv'
   control_data_path = output_folder / 'control_data.csv'
+  print(f'outputting to {output_folder}')
 
   #* initialize controller
   # controller = initialize_smc(
@@ -89,7 +90,7 @@ if __name__ == '__main__':
       fps=10,
       codec="libx264"
   )
-  arduino = connect_arduino("/dev/cu.usbmodem1101")
+  arduino = connect_arduino("/dev/cu.usbmodem1401")
   data, last_time = [], None
 
   pd.DataFrame(
@@ -101,7 +102,7 @@ if __name__ == '__main__':
     while True:
       print(f'checking for new images...')
       #* iterate through images in dropbox folder
-      for image_path in sorted(Path(dropbox_folder).glob('*.JPG')):
+      for image_path in sorted(Path(camera_folder).glob('*.JPG')):
           #* find new images in dropbox folder
           if str(image_path) in processed_images:
               continue
@@ -163,6 +164,10 @@ if __name__ == '__main__':
           next_voltage_length_s = np.clip(
               next_voltage_length_s, 0, max_pulse
           )
+          #* set remaining voltage to -0.5
+          
+
+
 
 
           print(f'Measured radius: {measured_radius:.3f} mm')
@@ -195,7 +200,7 @@ if __name__ == '__main__':
               )
 
               save_data(data, voltage_data_path)
-
+          
           i += 1
 
           #* plot radii over time for each target

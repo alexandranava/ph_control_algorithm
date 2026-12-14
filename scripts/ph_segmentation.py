@@ -38,8 +38,8 @@ def create_viewer_mask(image_t0, base_yellow='#B77A32'):
     hsv = cv2.cvtColor(image_t0, cv2.COLOR_RGB2HSV)
     base_color = hex_to_hsv(base_yellow).astype(int)
 
-    lower_bound = base_color - np.array([3, 20, 20])
-    upper_bound = base_color + np.array([3, 20, 20])
+    # lower_bound = base_color - np.array([8, 45, 45])
+    # upper_bound = base_color + np.array([8, 45, 45])
 
     lower_bound = np.clip(lower_bound, [0, 0, 0], [179, 255, 255])
     upper_bound = np.clip(upper_bound, [0, 0, 0], [179, 255, 255])
@@ -52,8 +52,8 @@ def create_viewer_mask(image_t0, base_yellow='#B77A32'):
 
     valid_pixels = (
         (saturation > 45) &
-        (value > 55) &
-        (value < 235)
+        (value > 55) #&
+       # (value < 235)
     )
 
     mask = mask & (valid_pixels.astype(np.uint8) * 255)
@@ -63,8 +63,8 @@ def create_viewer_mask_new(image_t0, base_yellow='#B77A32'):
     hsv = cv2.cvtColor(image_t0, cv2.COLOR_RGB2HSV)
     base_color = hex_to_hsv(base_yellow).astype(int)
 
-    lower_bound = base_color - np.array([3, 20, 20])
-    upper_bound = base_color + np.array([3, 20, 20])
+    lower_bound = base_color - np.array([10, 30, 30]) 
+    upper_bound = base_color + np.array([10, 30, 30])
 
     lower_bound = np.clip(lower_bound, [0, 0, 0], [179, 255, 255])
     upper_bound = np.clip(upper_bound, [0, 0, 0], [179, 255, 255])
@@ -377,7 +377,7 @@ def threshold_ph(df, ph_target, i, time_col='i', measurement_col = 'delta_ph'):
     return area_with_target
 def process_image(df_t0, i, image, image_path, base_yellow, centroid,
                   image_t0, viewer_mask, viewer_mask_path,
-                  ph_change_target:list, imaging_freq, reference_colors = {
+                  ph_change_target:list, seconds, reference_colors = {
         2: "#8B2018",
         3: "#8D2516",
         4: "#882416",
@@ -389,7 +389,7 @@ def process_image(df_t0, i, image, image_path, base_yellow, centroid,
         8: "#383E24",
         9: "#2A3229",
         10: "#1A1D34"
-    }):
+    }, time_col = 'time_s'):
       centroid_x, centroid_y = centroid
       #* assign image index
       if i == 0:
@@ -413,7 +413,7 @@ def process_image(df_t0, i, image, image_path, base_yellow, centroid,
       df_ti, gel_width_px, centroid_px = measure_ph_px(norm_image_ti,centroid=(centroid_x, centroid_y),viewer_mask=viewer_mask, reference_colors = reference_colors)
       df_ti['image_path'] = image_path
       df_ti['i'] = i
-      df_ti['time_s'] = i * imaging_freq
+      df_ti[time_col] = seconds
 
       if i == 0:
         df_ti['delta_ph'] = 0.0
@@ -432,7 +432,7 @@ def process_image(df_t0, i, image, image_path, base_yellow, centroid,
       for target in ph_change_target:
           radius = threshold_ph(profile_df, target, i, measurement_col=f'delta_ph')
           radii_ti[f'radius_{target}'] = radius
-      df_ti['time_s'] = i * imaging_freq
+      df_ti['time_s'] = seconds
       return df_ti, radii_ti, image_t0, viewer_mask, norm_image_ti, gel_width_px, centroid_px
 
 def draw_circle(
@@ -494,14 +494,31 @@ def plot_radius_over_time(radius_df, current_data, time_col = 'time_s', ph_chang
         sns.lineplot(x = time_col, y = f'radius_{target}', data = radius_df, color=target_colors[target], ax = ax[0], label = rf'$\Delta$pH = {target}')
     sns.lineplot(x = time_col, y = 'current_uA', color = 'black', data = current_data, ax = ax[1])
     sns.lineplot(x = time_col, y = 'voltage_V', color = 'black', data = current_data, ax = ax[2])
+
     plt.xlabel('t (min)')
     ax[0].set_ylabel('Radius (mm)')
     ax[1].set_ylabel('Current (uA)')
     ax[2].set_ylabel('Voltage (V)')
     ax[2].yaxis.set_major_locator(MultipleLocator(0.5))
     ax[0].set_ylim([-.1, 4])
+    for a in ax:
+        a.xaxis.set_major_locator(MultipleLocator(1))
+        a.grid(axis='x', linestyle='--', alpha=0.4)
     plt.tight_layout()
-    
+def read_camera_image(image_path, timeout=3, retry_interval=0.2):
+
+    start = time.monotonic()
+
+    while time.monotonic() - start < timeout:
+
+        frame_bgr = cv2.imread(str(image_path))
+
+        if frame_bgr is not None:
+            return cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
+
+        time.sleep(retry_interval)
+
+    return None
 def resize_frame(processed_frame):
 
     # Resize frame for video output

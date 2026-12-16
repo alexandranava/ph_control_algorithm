@@ -46,11 +46,13 @@ if __name__ == '__main__':
   ph_change_targets:list = [-1]
   target_radius = 1
   voltage_on = 2
-  max_pulse = 7
+  voltage_off = -0.5
+  processing_time = 3
+  max_pulse = imaging_freq - processing_time
      
 
   #* output files
-  output_folder = Path(base + 'Segmentation/')
+  output_folder = Path(base + 'OpenLoop_Segmentation/')
   output_folder.mkdir(parents=True, exist_ok=True)
   viewer_mask_path = output_folder / 'viewer_mask.jpg'
   profile_df_savepath = output_folder / 'ph_profile_data.csv'
@@ -63,17 +65,12 @@ if __name__ == '__main__':
   print(f'outputting to {output_folder}')
 
   #* initialize controller
-  # controller = initialize_smc(
-  #     K=0.005, rho=0.005, max_pulse=max_pulse, target=target_radius)
   controller = initialize_smc(
-      kappa1=0.005,
-      kappa2=0.005,
-      rho1=0.005,
-      rho2=0.005,
-      max_pulse=max_pulse,
-      target=target_radius)
-  target_colors = {
-    -0.1: 'tab:red', -0.2: 'tab:orange', -.5: 'tab:green', -1: 'tab:blue'}
+      kappa1=0.005, kappa2=0.005,
+      rho1=0.005, rho2=0.005,
+      max_pulse=max_pulse, target=target_radius)
+  
+  target_colors = {-0.1: 'tab:red', -0.2: 'tab:orange', -.5: 'tab:green', -1: 'tab:blue'}
   reference_colors = {
           2: "#E83B16", 3: "#ED4510", 4: "#F15A0A", 5: "#F49A12",
           6: "#C5BC17", 7: "#91A52A", 8: "#4D8730", 9: "#477A39",
@@ -99,6 +96,7 @@ if __name__ == '__main__':
   control_data = []
   start_time = time.monotonic() 
   try:
+    send_command(arduino, f"REST,{voltage_off}")
     while True:
       print(f'checking for new images...')
       #* iterate through images in dropbox folder
@@ -165,7 +163,7 @@ if __name__ == '__main__':
               next_voltage_length_s, 0, max_pulse
           )
           #* set remaining voltage to -0.5
-          
+
 
 
 

@@ -122,6 +122,8 @@ def main(
     port="/dev/cu.usbmodem1101",
     voltage_v=1.0,
     voltage_v_off = 0.0,
+    start_off_s = 5.0,
+    end_off_s = 5.0, 
     period_s=10.0,
     pulse_duration_s=1.0,
     num_pulses=6,
@@ -148,15 +150,29 @@ def main(
     print("Connected to Arduino")
     data, last_time = [], None
     pulse_duration_ms = int(pulse_duration_s * 1000)
+    start_off_ms = int(start_off_s * 1000)
+    end_off_ms = int(end_off_s * 1000)
 
-    # run the pulse sequence
-    
+
     try:
+        # tell arduino resting voltage
         send_command(arduino, f"REST,{voltage_v_off}")
+
+        # run the intial pause
+        set_voltage(arduino, voltage_v_off, start_off_ms)
+        last_time = record_data(arduino, data, last_time, duration_s=start_off_s)
+        save_data(data, current_savepath)
+
+        # run the pulse sequence
         for pulse in range(num_pulses):
             set_voltage(arduino, voltage_v, pulse_duration_ms)
             last_time = record_data(arduino, data, last_time, duration_s = period_s)
             save_data(data, current_savepath)
+
+        # run the final pause
+        set_voltage(arduino, voltage_v_off, end_off_ms)
+        last_time = record_data(arduino, data, last_time, duration_s=end_off_s)
+        save_data(data, current_savepath)
         
     finally:
         try:
@@ -175,13 +191,20 @@ if __name__ == "__main__":
 
     CURRENT_SAVEPATH = "/Users/alexandra/Desktop/ph_control_algorithm/voltage.csv" #where to save the voltage/current data
     PLOT_SAVEPATH = CURRENT_SAVEPATH.replace('.csv', '.jpg') #the plot data will be saved in the same dir as the current with the same name but with a .jpg extension
+
     VOLTAGE_V = 1.0 # voltage strength in volts
     VOLTAGE_OFF = -0.5 #voltage when pulse is not on 
+    
+    START_OFF_S = 10.0 # number of seconds to wait with voltage_off until starting pulses
+    END_OFF_S = 10.0 # number of seconds to wait with voltage_off after pulses are done
+        
     PERIOD_S = 10.0 # time between start of each pulse in seconds
     PULSE_DURATION_S = 1.0 # duration of each pulse in seconds
     NUM_PULSES = 6 # number of pulses to send
-    PORT = "/dev/cu.usbmodem1401"  # Update this to your Arduino's port, you can find the port in the Arduino IDE
     
-    main(current_savepath=CURRENT_SAVEPATH, voltage_v=VOLTAGE_V, voltage_v_off= VOLTAGE_OFF, period_s=PERIOD_S, pulse_duration_s=PULSE_DURATION_S, num_pulses=NUM_PULSES, port=PORT)
+    PORT = "/dev/cu.usbmodem1401"  # Update this to your Arduino's port, you can find the port in the Arduino IDE
+
+    main(current_savepath=CURRENT_SAVEPATH, voltage_v=VOLTAGE_V, voltage_v_off= VOLTAGE_OFF, 
+         start_off_s = START_OFF_S, end_off_s = END_OFF_S, period_s=PERIOD_S, pulse_duration_s=PULSE_DURATION_S, num_pulses=NUM_PULSES, port=PORT)
     plot_data(CURRENT_SAVEPATH)
     plt.savefig(PLOT_SAVEPATH)

@@ -34,9 +34,9 @@ def initialize(sigma, D, Lx =10, Ly=10, nx = 101, ny = 101, center = (5, 5), ini
 
     return c, eq, source, profile
 
-def simulation_step(c, eq, source, profile, voltage, dt, k_V):
+def simulation_step(c, eq, source, profile, voltage, dt, k_V, leak=1e-4):
 
-    source.setValue(-k_V * voltage * profile)
+    source.setValue(-k_V * voltage * profile + leak * profile)
 
     c.updateOld()
     eq.solve(var=c, dt=dt)
@@ -89,17 +89,44 @@ def simulation_to_df(delta_pH_frames, mesh, center):
     return df
 if __name__ == "__main__":
     sim_save_dir = '/Users/alexandra/Desktop/ph_control_algorithm/data/simulations/'
-    gif_save_path = sim_save_dir + 'sim1.gif'
-    area_save_path = sim_save_dir + 'area_sim1.jpg'
+    SIM_NUMBER = 60
+    gif_save_path = sim_save_dir + f'sim{SIM_NUMBER}.gif'
+    area_save_path = sim_save_dir + f'area_sim{SIM_NUMBER}.jpg'
+    parameter_save_path = sim_save_dir + f'parameters.csv'
+    # Voltage parameters
 
+    # Voltage parameters
+    voltage_on = 1.0
+    voltage_off = -0.5
+
+    # Pulse parameters [s]
+    pulse_duration = 15
+    pulse_interval = 60
+
+    if os.path.exists(parameter_save_path):
+        existing_df = pd.read_csv(parameter_save_path)
+        if str(SIM_NUMBER) in existing_df['sim_number'].values:
+            raise ValueError(f"Simulation number {SIM_NUMBER} already exists in {parameter_save_path}. Please choose a different simulation number.")
 
     # Simulation parameters [s]
     dt, duration = 0.5, 600
-    sigma = 0.2
-    D, k_V = 0.0093, 0.1
+    sigma = 0.05
+    D, k_V = 0.001, 0.0009
+    leak = -5e-3
+
+    df = pd.DataFrame({
+        'sim_number': [SIM_NUMBER],
+        "dt": [dt],
+        "duration": [duration],
+        "sigma": [sigma],
+        "D": [D],
+        "k_V": [k_V],
+        "leak": [leak]
+    })
+    df.to_csv(parameter_save_path, index=False, mode = 'a')
 
     # target
-    ph_change_targets:list = [-1]
+    ph_change_targets:list = [-.1, -.2, -.5, -1]
     target_colors = {
     -0.1: 'tab:red', -0.2: 'tab:orange', -.5: 'tab:green', -1: 'tab:blue'}
 
@@ -115,15 +142,10 @@ if __name__ == "__main__":
     for i, t in enumerate(np.arange(0, duration, dt), start=1):
 
         # Set voltage
-        if 0 <= t < 120:
-            voltage = 1.0
-        elif 420 <= t < 540:
-            voltage = 1.0
-        else:
-            voltage = -0.0
+        voltage = voltage_on if t % pulse_interval < pulse_duration else voltage_off
 
         # Advance simulation
-        ph = simulation_step(c, eq, source, profile, voltage, dt, k_V)
+        ph = simulation_step(c, eq, source, profile, voltage, dt, k_V, leak=leak)
 
         # Save results
         times.append(t + dt)

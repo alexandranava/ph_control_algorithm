@@ -38,8 +38,14 @@ def create_viewer_mask(image_t0, base_yellow='#B77A32'):
     hsv = cv2.cvtColor(image_t0, cv2.COLOR_RGB2HSV)
     base_color = hex_to_hsv(base_yellow).astype(int)
 
-    # lower_bound = base_color - np.array([8, 45, 45])
+    # lower_bound = base_color - np.array([8, 45, 45]) #* closed loop when less pink 
     # upper_bound = base_color + np.array([8, 45, 45])
+
+    # lower_bound = base_color - np.array([8, 20, 45])# open loop with crop
+    # upper_bound = base_color + np.array([8, 20, 45])
+
+    lower_bound = base_color - np.array([8, 45, 45])
+    upper_bound = base_color + np.array([8, 45, 45])
 
     lower_bound = np.clip(lower_bound, [0, 0, 0], [179, 255, 255])
     upper_bound = np.clip(upper_bound, [0, 0, 0], [179, 255, 255])
@@ -453,8 +459,8 @@ def draw_circle(
         (cx, cy),
         color=(0, 0, 0),
         markerType=cv2.MARKER_TILTED_CROSS,
-        markerSize=10,
-        thickness=1
+        markerSize=30,
+        thickness=2
     )
 
     for target in ph_change_targets:
@@ -481,7 +487,7 @@ def draw_circle(
                 (cx, cy),
                 radius_px,
                 color,
-                thickness=2,
+                thickness=4,
                 lineType=cv2.LINE_AA
             )
 
@@ -539,6 +545,13 @@ def resize_frame(processed_frame):
         interpolation=cv2.INTER_AREA
     )
     return video_frame
+
+
+def rotate_image(frame, angle=-3):
+    h, w = frame.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), angle, 1.0)
+    return cv2.warpAffine(frame, M, (w, h))
+
 if __name__ == '__main__':
   #* read in paths 
   yaml_path = Path(__file__).resolve().parent.parent / "config.yaml"

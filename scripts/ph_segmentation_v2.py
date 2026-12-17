@@ -473,7 +473,21 @@ def process_image(df_t0, i, image, image_path, base_yellow,
       
       profile_df = measure_ph_profile(df_ti)
 
+      profile_small = (
+        profile_df_ti
+        .groupby(
+            ['i', 'time_s', 'distance_approx_mm'],
+            as_index=False
+        )[['ph_value', 'delta_ph']]
+        .median()
+     )
 
+      profile_small.to_csv(
+        ph_profile_path,
+        mode='a',
+        header=not ph_profile_path.exists(),
+        index=False
+    )
       #* write radius at ti for each delta_ph target. 
       radii_ti = {}
       for target in ph_change_target:

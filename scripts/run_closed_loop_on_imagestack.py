@@ -30,12 +30,13 @@ if __name__ == '__main__':
   DAY = 121526
 
 #   RUN_NUMBER = 1
-#   KAPPA1 = 0.0005, KAPPA2 = 0.0005
-#   RHO1 = 0.005, RHO2 = 0.005
+#   KAPPA1, KAPPA2 = 0.005, 0.005 #same controls
+#   RHO1, RHO2  = 0.005, 0.005
 
-  RUN_NUMBER = 2
-  KAPPA1 , KAPPA2 = 0.0005, 0.0001
-  RHO1, RHO2 = 0.005, 0.005
+  RUN_NUMBER = 2 #smaller rho1
+  KAPPA1, KAPPA2 = 0.005, 0.005 
+  RHO1, RHO2  = 0.0001, 0.005
+
 
   output_base = '/Users/alexandra/Desktop/ph_control_algorithm/data/closed_loop_on_imagestack/'
   camera_folder = rf'/Users/alexandra/Library/CloudStorage/Dropbox/ARO Engineering Consciousness/Data/ClosedLoop_Test/{DAY}/Test{TEST_NUMBER}/camera_images/'
@@ -123,8 +124,15 @@ if __name__ == '__main__':
 
           # read image and get timestamp from image name 
           frame = read_camera_image(image_path)
+
           if frame is None: 
              continue
+          
+          frame = cv2.resize( #**********************************************
+          frame, None,
+          fx=0.25, fy=0.25,
+          interpolation=cv2.INTER_AREA
+          )
           t = print_timing("Image reading", t)
           timestamp = pd.to_datetime(image_path.stem, format="%Y-%m-%d_%H-%M-%S")
           print(f"found new image: {image_path.name} with shape {frame.shape}")
@@ -144,22 +152,24 @@ if __name__ == '__main__':
           seconds = i * imaging_freq
 
           #* preprocessing, profile collection, and radius with threshold collection. 
-          profile_df_ti, radii_i, image_t0, viewer_mask, processed_frame, gel_width_px, centroid_px = process_image(
+          baseline_df, radii_i, image_t0, viewer_mask, \
+          processed_frame, gel_width_px, centroid_px, \
+          profile_df = process_image(#**********************************************
           df_t0, i, frame, image_path, base_yellow,
           x1, x2, y1, y2, centroid_x, centroid_y,
           image_t0, viewer_mask_path,
           ph_change_targets, seconds,
           reference_colors=reference_colors)
 
-          profile_df_ti['timestamp'] = timestamp
+          #profile_df_ti['timestamp'] = timestamp
           if i == 0:
-              df_t0 = profile_df_ti.copy()
+              df_t0 = baseline_df.copy()
           t = print_timing("Image segmentation", t)
           
 
           #* save radius and profile data 
           radius_data.append({"i": i, 'timestamp': timestamp, "time_s": seconds, **radii_i})
-          profile_df_ti.to_csv(profile_df_savepath, mode='w' if i == 0 else 'a', header=(i == 0), index=False)
+          #profile_df.to_csv(profile_df_savepath, mode='w' if i == 0 else 'a', header=(i == 0), index=False)
           radius_df = pd.DataFrame(radius_data)
           radius_df.to_csv(radius_df_savepath, index=False)
           t = print_timing("CSV saving", t)
@@ -172,7 +182,7 @@ if __name__ == '__main__':
           yy, xx = np.where(viewer_mask > 0)
           x_min, x_max, y_min, y_max = xx.min(), xx.max(), yy.min(), yy.max()
           cv2.rectangle(processed_frame,(int(x_min), int(y_min)),(int(x_max), int(y_max)),(0, 255, 255), thickness=2)
-          video_frame = resize_frame(processed_frame)
+          video_frame = resize_frame(processed_frame) #****
           video_writer.append_data(video_frame)
           t = print_timing("Video processing", t)
 
@@ -184,6 +194,9 @@ if __name__ == '__main__':
           next_voltage_length_s = controller(measured_radius, dt=dt)
           previous_time = seconds
           next_voltage_length_s = np.clip(next_voltage_length_s, 0, tau_max)
+
+          if i == 0:
+             next_voltage_length_s = 0.0
 
 
           print(f'Measured radius: {measured_radius:.3f} mm')
@@ -213,7 +226,12 @@ if __name__ == '__main__':
 
       save_data(data, voltage_data_path)
 
+  except KeyboardInterrupt:
+    print("\nStopping experiment...")
+
   finally:
+    print("Finalizing video...")
     video_writer.close()
+    print(f"Video saved to {processed_video_path}")
 
 

@@ -8,7 +8,13 @@ def select_roi_and_tip(image):
     h, w = image.shape[:2]
 
     fig, ax = plt.subplots(figsize=(10, 8))
-    ax.imshow(image)
+    display_image = image[::4, ::4]
+
+    ax.imshow(
+        display_image,
+        extent=(0, w, h, 0),
+        interpolation='nearest'
+    )
     ax.axis('off')
     ax.set_title('press "enter" to confirm')
     
@@ -177,6 +183,7 @@ def select_roi_and_tip(image):
             centroid_x, centroid_y
         )
 
+        fig.canvas.stop_event_loop()
         plt.close(fig)
 
     fig.canvas.mpl_connect('button_press_event', on_press)

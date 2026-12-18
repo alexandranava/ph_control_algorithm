@@ -9,7 +9,7 @@ from pathlib import Path
 
 base = '/Users/alexandra/Desktop/ph_control_algorithm/data/closed_loop_on_imagestack/'
 voltage_df_all = pd.DataFrame()
-runs = [1, 2]
+runs = [1, 2, 3, 4]
 
 for run in runs:
     voltage_df = pd.read_csv(base + f'run_{run}/control_data.csv')

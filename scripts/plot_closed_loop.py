@@ -10,7 +10,7 @@ from make_plots import *
 
 if __name__ == "__main__":
   base = '/Users/alexandra/Library/CloudStorage/Dropbox/ARO Engineering Consciousness/Data/ClosedLoop_Test/'
-  exps = ['121526/Test10/']
+  exps = ['121826/Test12/', '121826/Test13/']
 
   for exp in exps:
       #* input paths
@@ -28,8 +28,9 @@ if __name__ == "__main__":
       radius_df = pd.read_csv(radius_path)
       profile_df = pd.read_csv(
         ph_profile_path,
-        usecols=['time_s', 'distance_approx_mm', 'ph_value', 'timestamp']
+        usecols=['distance_approx_mm', 'ph_value', 'timestamp']
       )
+
 
       #* process data 
       
@@ -44,7 +45,7 @@ if __name__ == "__main__":
       radius_df = radius_df.fillna(0)
 
       #* plot radius over time 
-      plot_radius(voltage_df, radius_df, radius_plot_path, ph_change_targets=[-.2])
+      plot_radius(voltage_df, radius_df, radius_plot_path, ph_change_targets=[-.5])
       plt.close()
       
       #* plot profile at the top of each minute

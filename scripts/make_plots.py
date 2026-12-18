@@ -22,7 +22,7 @@ def plot_radius(
 
     fig, ax = plt.subplots(
         2, 1,
-        figsize=(4, 3.5),
+        figsize=(3.5, 3),
         sharex=True,
         gridspec_kw={'height_ratios': [1.5, 1]}
     )
@@ -87,13 +87,13 @@ def plot_radius(
     ax[0].yaxis.set_minor_locator(MultipleLocator(0.5))
 
     # Time ticks
-    ax[0].xaxis.set_major_locator(MultipleLocator(1))
+    ax[0].xaxis.set_major_locator(MultipleLocator(2))
     ax[0].xaxis.set_minor_locator(MultipleLocator(0.25))
 
     # Tick formatting
-    ax[0].tick_params(axis='both', which='major', labelsize=12, length=4)
+    ax[0].tick_params(axis='both', which='major', labelsize=9, length=4)
     ax[0].tick_params(axis='both', which='minor', length=2)
-    ax[1].tick_params(axis='both', labelsize=12)
+    ax[1].tick_params(axis='both', labelsize=9)
 
     # Grid on top plot only
     ax[0].grid(axis = 'y', which='major', color='gray', alpha=0.4, linewidth=0.6)
@@ -144,7 +144,7 @@ def plot_profile(
     plt.ylabel(y_label, fontsize = 12)
     plt.xticks(fontsize = 12)
     plt.yticks(fontsize = 12)
-    plt.ylim([1, 6])
+    plt.ylim([3, 6])
     plt.legend(title='Time (min)', fontsize = 6, loc = 'lower right', ncol = 2)
     plt.grid()
 
@@ -164,26 +164,31 @@ def plot_profile(
 
     
 if __name__ == "__main__":
-  exps = ['openloop_1.5v', 'openloop_15s', 'openloop_10s', 'openloop_2v', 'openloop_20s', 'openloop_30s']
-  exps = ['openloop_1.5v']
+  exps = ['openloop_20s_HOLD', 'openloop_-1V', 'openloop_15s', 'openloop_20s', 'openloop_10s', 'openloop_30s', 'openloop_1.5v', 'openloop_2v', 'openloop_-1V_round2', 'openloop_-1V', 'openloop_15s'] 
+  exps = ['openloop_-1V_round3']
+
 
   for exp in exps:
-      base = f'/Users/alexandra/Library/CloudStorage/Dropbox/ARO Engineering Consciousness/Data/Device Dynamics/openloop_testing/{exp}/'
-      output_folder = Path(base + 'data/')
-      images_dir = base + 'images/'
-      voltage_path = base + f'{exp}_processed.csv'
-      radius_path = output_folder / 'radius_data.csv'
-      ph_profile_path = output_folder/'ph_profile_data.csv'
+      
+      base = Path('/Users/alexandra/Library/CloudStorage/Dropbox/ARO Engineering Consciousness/Data/openloop_testing/')
+      output_folder = base / 'plots'
+      output_folder.mkdir(parents=True, exist_ok=True)
 
-      
-      output_folder = Path(base + 'data/')
-      radius_plot_path = output_folder / 'radius_plot.pdf'
-      profile_output_path = output_folder/'profiles.pdf'     
-      
+      images_dir = base / exp / 'images'
+      voltage_path = base / exp / f'{exp}_processed.csv'
+      radius_path = base / exp / 'data' / 'radius_data.csv'
+      ph_profile_path = base / exp / 'data' / 'ph_profile_data.csv'
+      plot_output_dir = base /'plots/'
+      radius_plot_path = plot_output_dir / f'{exp}_radius_plot.pdf'
+      profile_output_path = plot_output_dir/f'{exp}_profiles.pdf'     
       #* plot radius over time 
       voltage_df = pd.read_csv(voltage_path)
-      radius_df = pd.read_csv(radius_path)
-      plot_radius(voltage_df, radius_df, radius_plot_path)
+      radius_df = pd.read_csv(radius_path)      
+      if exp in ['openloop_-1V_round2', 'openloop_-1V']:
+        plot_radius(voltage_df, radius_df, radius_plot_path, voltage_off=-1)
+      else:
+        plot_radius(voltage_df, radius_df, radius_plot_path, voltage_off=-0.5)
+
       plt.close()
       #* plot profile at the top of each minute
       profile_df = pd.read_csv(

@@ -26,15 +26,15 @@ def print_timing(label, start):
 
 if __name__ == '__main__':
   #* read in paths 
-  TEST_NUMBER = 10
-  DAY = 121526
+  TEST_NUMBER = 14
+  DAY = 121826
   base = rf'/Users/alexandra/Library/CloudStorage/Dropbox/ARO Engineering Consciousness/Data/ClosedLoop_Test/{DAY}/Test{TEST_NUMBER}/'
   camera_folder = rf'/Users/alexandra/Library/CloudStorage/Dropbox/ARO Engineering Consciousness/Data/ClosedLoop_Test/{DAY}/Test{TEST_NUMBER}/camera_images/'
   
   #* parameters
   imaging_freq = 60
-  ph_change_targets:list = [-.2]
-  target_radius = 2
+  ph_change_targets:list = [-.5]
+  target_radius = 1
   voltage_on, voltage_off = 1, -.5
   processing_time = 35
   gel_width_mm, r_max = 10, 5
@@ -56,10 +56,10 @@ if __name__ == '__main__':
   #* initialize controller
   tau_max = min(imaging_freq - processing_time, .75*imaging_freq)
   controller = initialize_smc(
-      kappa1=0.005,
-      kappa2=0.005,
-      rho1=0.005,
-      rho2=0.005,
+      kappa1=0.0001,
+      kappa2=0.0001,
+      rho1=0.0005,
+      rho2=0.0005,
       max_pulse=tau_max,
       target=target_radius)
   
@@ -118,6 +118,12 @@ if __name__ == '__main__':
           frame = read_camera_image(image_path)
           if frame is None: 
              continue
+          
+          frame = cv2.resize( #**********************************************
+          frame, None,
+          fx=0.25, fy=0.25,
+          interpolation=cv2.INTER_AREA
+          )
           t = print_timing("Image reading", t)
           timestamp = pd.to_datetime(image_path.stem, format="%Y-%m-%d_%H-%M-%S")
           print(f"found new image: {image_path.name} with shape {frame.shape}")
@@ -137,22 +143,25 @@ if __name__ == '__main__':
           seconds = time.monotonic() - start_time
 
           #* preprocessing, profile collection, and radius with threshold collection. 
-          profile_df_ti, radii_i, image_t0, viewer_mask, processed_frame, gel_width_px, centroid_px = process_image(
+          baseline_df, radii_i, image_t0, viewer_mask, \
+          processed_frame, gel_width_px, centroid_px, \
+          profile_df = process_image(#**********************************************
           df_t0, i, frame, image_path, base_yellow,
           x1, x2, y1, y2, centroid_x, centroid_y,
           image_t0, viewer_mask_path,
           ph_change_targets, seconds,
           reference_colors=reference_colors)
 
-          profile_df_ti['timestamp'] = timestamp
+
+          profile_df['timestamp'] = timestamp
           if i == 0:
-              df_t0 = profile_df_ti.copy()
+              df_t0 = baseline_df.copy()
           t = print_timing("Image segmentation", t)
           
 
           #* save radius and profile data 
           radius_data.append({"i": i, 'timestamp': timestamp, "time_s": seconds, **radii_i})
-          profile_df_ti.to_csv(profile_df_savepath, mode='w' if i == 0 else 'a', header=(i == 0), index=False)
+          profile_df.to_csv(profile_df_savepath, mode='w' if i == 0 else 'a', header=(i == 0), index=False)
           radius_df = pd.DataFrame(radius_data)
           radius_df.to_csv(radius_df_savepath, index=False)
           t = print_timing("CSV saving", t)
@@ -177,8 +186,10 @@ if __name__ == '__main__':
           next_voltage_length_s = controller(measured_radius, dt=dt)
           previous_time = seconds
           next_voltage_length_s = np.clip(next_voltage_length_s, 0, tau_max)
-
-
+          if i == 0:
+             next_voltage_length_s = 0.0
+        #   if measured_radius >= target_radius: #****** ADDED 12/18 AS TEST
+        #      next_voltage_length_s = 0.0
           print(f'Measured radius: {measured_radius:.3f} mm')
           print(f'Next pulse: {next_voltage_length_s:.3f} s')
           

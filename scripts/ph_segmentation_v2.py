@@ -72,8 +72,8 @@ def create_viewer_mask_new(image_t0, base_yellow='#B77A32'):
     hsv = cv2.cvtColor(image_t0, cv2.COLOR_RGB2HSV)
     base_color = hex_to_hsv(base_yellow).astype(int)
 
-    lower_bound = base_color - np.array([10, 30, 30]) 
-    upper_bound = base_color + np.array([10, 30, 30])
+    lower_bound = base_color - np.array([5, 15, 15]) 
+    upper_bound = base_color + np.array([5, 15, 15])
 
     lower_bound = np.clip(lower_bound, [0, 0, 0], [179, 255, 255])
     upper_bound = np.clip(upper_bound, [0, 0, 0], [179, 255, 255])
@@ -284,12 +284,14 @@ def measure_ph_profile(df, mm_bin=0.1):
     ).round() * mm_bin
 
     median_df = (
-        df.groupby(['i', 'distance_approx_mm'])['delta_ph']
+        df.groupby(['i', 'distance_approx_mm'])
+        [['ph_value', 'delta_ph']]
         .median()
         .reset_index()
     )
 
     return median_df
+
 
 def plot_profile(ph_df, time_col='i',
                  x_col='distance_approx_mm',
@@ -473,30 +475,17 @@ def process_image(df_t0, i, image, image_path, base_yellow,
       
       profile_df = measure_ph_profile(df_ti)
 
-      profile_small = (
-        profile_df_ti
-        .groupby(
-            ['i', 'time_s', 'distance_approx_mm'],
-            as_index=False
-        )[['ph_value', 'delta_ph']]
-        .median()
-     )
-
-      profile_small.to_csv(
-        ph_profile_path,
-        mode='a',
-        header=not ph_profile_path.exists(),
-        index=False
-    )
       #* write radius at ti for each delta_ph target. 
       radii_ti = {}
       for target in ph_change_target:
           radius = threshold_ph(profile_df, target, i, measurement_col=f'delta_ph')
           radii_ti[f'radius_{target}'] = radius
-      df_ti['time_s'] = seconds
+      
       return (
-          df_ti, radii_ti, image_t0, viewer_mask,
-          norm_image_ti, gel_width_px, centroid_px
+        df_ti if i == 0 else None,
+        radii_ti, image_t0, viewer_mask,
+        norm_image_ti, gel_width_px, centroid_px,
+        profile_df
       )
 
 def draw_circle(

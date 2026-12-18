@@ -49,12 +49,12 @@ def initialize_smc_1(K, rho, max_pulse, target=1.0):
 
     return controller
 
-def initialize_smc(kappa1, kappa2, rho1, rho2, max_pulse, target=1.0):
+def initialize_smc(kappa1, kappa2, rho1, rho2, max_pulse, target=1.0, initial_pulse = 0.5):
 
     Amax = max_pulse / 2
     mu = -1
 
-    u = 0.0
+    u = np.arcsin(2 * initial_pulse / max_pulse - 1)
     v_prev = 0.0
     e_prev = None
 

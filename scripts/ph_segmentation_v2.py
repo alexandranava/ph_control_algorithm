@@ -47,9 +47,11 @@ def create_viewer_mask(image_t0, base_yellow='#B77A32'):
     # lower_bound = base_color - np.array([8, 20, 45])# open loop with crop
     # upper_bound = base_color + np.array([8, 20, 45])
 
-    lower_bound = base_color - np.array([8, 45, 45])
-    upper_bound = base_color + np.array([8, 45, 45])
-
+    # lower_bound = base_color - np.array([8, 45, 45])# initial with roi selector now choosing too much of agar due to auto color picker 
+    # upper_bound = base_color + np.array([8, 45, 45])
+    lower_bound = base_color - np.array([5, 20, 20])
+    upper_bound = base_color + np.array([5, 20, 20])
+    
     lower_bound = np.clip(lower_bound, [0, 0, 0], [179, 255, 255])
     upper_bound = np.clip(upper_bound, [0, 0, 0], [179, 255, 255])
 
